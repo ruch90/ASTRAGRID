@@ -1,0 +1,126 @@
+import threading
+import time
+from datetime import datetime, timezone
+
+from pymavlink import mavutil
+
+
+class DroneLink:
+    """Listens to one drone and reports its health, position and battery."""
+
+    def __init__(self, drone, settings):
+        self.drone_id = drone["drone_id"]
+        self.port = drone["port"]
+        self.suspect_after = settings["suspect_after_s"]
+        self.lost_after = settings["lost_after_s"]
+        self.lock = threading.Lock()
+        self.started_at = time.monotonic()
+        self.last_heartbeat = None
+        self.lat = None
+        self.lon = None
+        self.alt_m = None
+        self.battery_percent = None
+        self.running = False
+        self.conn = None
+        self.threads = []
+
+    def start(self):
+        self.running = True
+        self.threads = [
+            threading.Thread(target=self._heartbeat_loop, daemon=True),
+            threading.Thread(target=self._read_loop, daemon=True),
+        ]
+        for thread in self.threads:
+            thread.start()
+
+    def stop(self):
+        self.running = False
+        for thread in self.threads:
+            thread.join(timeout=3)
+
+    def _heartbeat_loop(self):
+        # Tell the drone that a ground station is listening.
+        while self.running:
+            conn = self.conn
+            if conn is not None:
+                try:
+                    conn.mav.heartbeat_send(
+                        mavutil.mavlink.MAV_TYPE_GCS,
+                        mavutil.mavlink.MAV_AUTOPILOT_INVALID, 0, 0, 0)
+                except Exception:
+                    pass
+            time.sleep(1)
+
+    def _connect(self):
+        try:
+            conn = mavutil.mavlink_connection(f"tcp:127.0.0.1:{self.port}")
+            if conn.wait_heartbeat(timeout=5) is None:
+                conn.close()
+                return None
+            # Ask the drone to send its regular status messages.
+            conn.mav.request_data_stream_send(
+                conn.target_system, conn.target_component,
+                mavutil.mavlink.MAV_DATA_STREAM_ALL, 4, 1)
+            return conn
+        except Exception:
+            return None
+
+    def _read_loop(self):
+        while self.running:
+            conn = self._connect()
+            if conn is None:
+                time.sleep(2)  # drone not there yet: try again shortly
+                continue
+            self.conn = conn
+            quiet_since = time.monotonic()
+            while self.running:
+                msg = conn.recv_match(blocking=False)
+                if msg is None:
+                    time.sleep(0.1)
+                    if time.monotonic() - quiet_since > 3:
+                        break  # connection looks dead: reconnect
+                    continue
+                quiet_since = time.monotonic()
+                if msg.get_srcSystem() != self.drone_id:
+                    continue
+                kind = msg.get_type()
+                with self.lock:
+                    if kind == "HEARTBEAT" and msg.type != mavutil.mavlink.MAV_TYPE_GCS:
+                        self.last_heartbeat = time.monotonic()
+                    elif kind == "GLOBAL_POSITION_INT":
+                        if msg.lat != 0 or msg.lon != 0:  # (0, 0) means no GPS fix yet
+                            self.lat = round(msg.lat / 1e7, 6)
+                            self.lon = round(msg.lon / 1e7, 6)
+                            self.alt_m = round(msg.relative_alt / 1000, 1)
+                    elif kind == "SYS_STATUS" and msg.battery_remaining >= 0:
+                        self.battery_percent = msg.battery_remaining
+            self.conn = None
+            try:
+                conn.close()
+            except Exception:
+                pass
+            time.sleep(1)
+
+    def health(self):
+        with self.lock:
+            since = self.last_heartbeat if self.last_heartbeat is not None else self.started_at
+        silent = time.monotonic() - since
+        if silent >= self.lost_after:
+            return "lost"
+        if silent >= self.suspect_after:
+            return "suspect"
+        return "fine"
+
+    def update(self):
+        """One drone update in the agreed contract shape."""
+        health = self.health()
+        with self.lock:
+            return {
+                "drone_id": self.drone_id,
+                "health": health,
+                "battery_percent": self.battery_percent,
+                "lat": self.lat,
+                "lon": self.lon,
+                "alt_m": self.alt_m,
+                "time_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            }

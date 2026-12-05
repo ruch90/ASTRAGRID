@@ -1,0 +1,12 @@
+{
+  "settings": {
+    "suspect_after_s": 3,
+    "lost_after_s": 8,
+    "print_every_s": 1
+  },
+  "drones": [
+    {"drone_id": 1, "name": "Drone 1", "port": 5760, "flight_time_min": 20, "cruise_speed_ms": 8, "camera_width_m": 40},
+    {"drone_id": 2, "name": "Drone 2", "port": 5770, "flight_time_min": 20, "cruise_speed_ms": 8, "camera_width_m": 40},
+    {"drone_id": 3, "name": "Drone 3", "port": 5780, "flight_time_min": 20, "cruise_speed_ms": 8, "camera_width_m": 40}
+  ]
+}
