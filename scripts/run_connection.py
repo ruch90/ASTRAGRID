@@ -17,6 +17,9 @@ try:
     while True:
         for link in links:
             print(json.dumps(link.update()), flush=True)
+        for link in links:
+            for record in link.take_evidence():
+                print(json.dumps(record), flush=True)
         time.sleep(config["settings"]["print_every_s"])
 except KeyboardInterrupt:
     pass

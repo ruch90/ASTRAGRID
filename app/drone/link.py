@@ -23,6 +23,7 @@ class DroneLink:
         self.running = False
         self.conn = None
         self.threads = []
+        self.evidence = []
 
     def start(self):
         self.running = True
@@ -84,6 +85,9 @@ class DroneLink:
                 if msg.get_srcSystem() != self.drone_id:
                     continue
                 kind = msg.get_type()
+                if kind == "MISSION_ITEM_REACHED":
+                    self.record_waypoint_reached(msg.seq)
+                    continue
                 with self.lock:
                     if kind == "HEARTBEAT" and msg.type != mavutil.mavlink.MAV_TYPE_GCS:
                         self.last_heartbeat = time.monotonic()
@@ -100,6 +104,25 @@ class DroneLink:
             except Exception:
                 pass
             time.sleep(1)
+
+    def record_waypoint_reached(self, seq):
+        """Evidence: the drone itself reported reaching a mission item."""
+        with self.lock:
+            self.evidence.append({
+                "type": "waypoint_reached",
+                "drone_id": self.drone_id,
+                "time_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "lat": self.lat,
+                "lon": self.lon,
+                "waypoint": seq,
+                "source": "live",
+            })
+
+    def take_evidence(self):
+        """Hand over the new evidence records and clear the list."""
+        with self.lock:
+            records, self.evidence = self.evidence, []
+        return records
 
     def health(self):
         with self.lock:
