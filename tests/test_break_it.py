@@ -42,3 +42,20 @@ def test_low_battery_override_flags_update():
     low_update = relay.build_update(1, "fine", 85.0, -35.363, 149.165, 30.0)
     assert low_update["battery_percent"] == 12.0
     assert low_update["low_battery"] is True
+
+
+def test_dead_zone_polygon_drops_inside_and_resumes_outside():
+    relay = LinkRelay(SETTINGS)
+    # Box around (-35.3625, 149.1652)
+    zone = [
+        (-35.3628, 149.1650),
+        (-35.3628, 149.1655),
+        (-35.3622, 149.1655),
+        (-35.3622, 149.1650),
+    ]
+    relay.set_dead_zones([zone])
+
+    # Inside polygon -> dropped
+    assert relay.forward_message(1, {"type": "HEARTBEAT"}, lat=-35.3625, lon=149.1652) is None
+    # Outside polygon -> forwarded again
+    assert relay.forward_message(1, {"type": "HEARTBEAT"}, lat=-35.3615, lon=149.1652) == {"type": "HEARTBEAT"}

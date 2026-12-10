@@ -13,6 +13,7 @@ class LinkRelay:
         self._cut_until = {}
         self._killed = set()
         self._forced_battery = {}
+        self._dead_zones = []  # list of polygons: [[(lat, lon), ...], ...]
 
     def _now(self):
         return time.monotonic()
@@ -45,9 +46,37 @@ class LinkRelay:
             return False
         return True
 
-    def forward_message(self, drone_id, msg):
-        """Return None when link is cut or drone is killed; otherwise return msg."""
+    def set_dead_zones(self, polygons):
+        """Set dead-zone polygons, each a list of (lat, lon) points."""
+        self._dead_zones = [list(poly) for poly in polygons]
+
+    def clear_dead_zones(self):
+        self._dead_zones = []
+
+    @staticmethod
+    def _point_in_polygon(lat, lon, polygon):
+        if lat is None or lon is None or len(polygon) < 3:
+            return False
+        inside = False
+        j = len(polygon) - 1
+        for i, (lat_i, lon_i) in enumerate(polygon):
+            lat_j, lon_j = polygon[j]
+            intersects = ((lon_i > lon) != (lon_j > lon)) and (
+                lat < (lat_j - lat_i) * (lon - lon_i) / ((lon_j - lon_i) or 1e-12) + lat_i
+            )
+            if intersects:
+                inside = not inside
+            j = i
+        return inside
+
+    def is_in_dead_zone(self, lat, lon):
+        return any(self._point_in_polygon(lat, lon, poly) for poly in self._dead_zones)
+
+    def forward_message(self, drone_id, msg, lat=None, lon=None):
+        """Return None when killed, link-cut, or inside a dead-zone polygon."""
         if drone_id in self._killed or self.is_cut(drone_id):
+            return None
+        if self.is_in_dead_zone(lat, lon):
             return None
         return msg
 
