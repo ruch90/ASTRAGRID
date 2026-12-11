@@ -1,0 +1,73 @@
+[1mdiff --git a/app/drone/drone_config.json b/app/drone/drone_config.json[m
+[1mindex e7f1f1f..b20e4e2 100644[m
+[1m--- a/app/drone/drone_config.json[m
+[1m+++ b/app/drone/drone_config.json[m
+[36m@@ -5,8 +5,32 @@[m
+     "print_every_s": 1[m
+   },[m
+   "drones": [[m
+[31m-    {"drone_id": 1, "name": "Drone 1", "port": 5760, "flight_time_min": 20, "cruise_speed_ms": 8, "camera_width_m": 40},[m
+[31m-    {"drone_id": 2, "name": "Drone 2", "port": 5770, "flight_time_min": 20, "cruise_speed_ms": 8, "camera_width_m": 40},[m
+[31m-    {"drone_id": 3, "name": "Drone 3", "port": 5780, "flight_time_min": 20, "cruise_speed_ms": 8, "camera_width_m": 40}[m
+[32m+[m[32m    {[m
+[32m+[m[32m      "drone_id": 1,[m
+[32m+[m[32m      "name": "Drone 1",[m
+[32m+[m[32m      "port": 5760,[m
+[32m+[m[32m      "flight_time_min": 20,[m
+[32m+[m[32m      "cruise_speed_ms": 8,[m
+[32m+[m[32m      "camera_width_m": 40,[m
+[32m+[m[32m      "battery_reserve_pct": 20[m
+[32m+[m[32m    },[m
+[32m+[m[32m    {[m
+[32m+[m[32m      "drone_id": 2,[m
+[32m+[m[32m      "name": "Drone 2",[m
+[32m+[m[32m      "port": 5770,[m
+[32m+[m[32m      "flight_time_min": 20,[m
+[32m+[m[32m      "cruise_speed_ms": 8,[m
+[32m+[m[32m      "camera_width_m": 40,[m
+[32m+[m[32m      "battery_reserve_pct": 20[m
+[32m+[m[32m    },[m
+[32m+[m[32m    {[m
+[32m+[m[32m      "drone_id": 3,[m
+[32m+[m[32m      "name": "Drone 3",[m
+[32m+[m[32m      "port": 5780,[m
+[32m+[m[32m      "flight_time_min": 20,[m
+[32m+[m[32m      "cruise_speed_ms": 8,[m
+[32m+[m[32m      "camera_width_m": 40,[m
+[32m+[m[32m      "battery_reserve_pct": 20[m
+[32m+[m[32m    }[m
+   ][m
+ }[m
+[1mdiff --git a/app/drone/link.py b/app/drone/link.py[m
+[1mindex b33ea8f..f18a239 100644[m
+[1m--- a/app/drone/link.py[m
+[1m+++ b/app/drone/link.py[m
+[36m@@ -111,7 +111,7 @@[m [mclass DroneLink:[m
+             self.evidence.append({[m
+                 "type": "waypoint_reached",[m
+                 "drone_id": self.drone_id,[m
+[31m-                "time_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),[m
+[32m+[m[32m                "time_utc": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),[m
+                 "lat": self.lat,[m
+                 "lon": self.lon,[m
+                 "waypoint": seq,[m
+[36m@@ -145,5 +145,5 @@[m [mclass DroneLink:[m
+                 "lat": self.lat,[m
+                 "lon": self.lon,[m
+                 "alt_m": self.alt_m,[m
+[31m-                "time_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),[m
+[32m+[m[32m                "time_utc": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),[m
+             }[m
+[1mdiff --git a/app/drone/relay.py b/app/drone/relay.py[m
+[1mindex cc27722..9983235 100644[m
+[1m--- a/app/drone/relay.py[m
+[1m+++ b/app/drone/relay.py[m
+[36m@@ -96,7 +96,7 @@[m [mclass LinkRelay:[m
+         )[m
+         return {[m
+             "drone_id": drone_id,[m
+[31m-            "time_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),[m
+[32m+[m[32m            "time_utc": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),[m
+             "health": health,[m
+             "battery_percent": effective_battery,[m
+             "low_battery": is_low_battery,[m
