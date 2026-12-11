@@ -111,7 +111,7 @@ class DroneLink:
             self.evidence.append({
                 "type": "waypoint_reached",
                 "drone_id": self.drone_id,
-                "time_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "time_utc": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
                 "lat": self.lat,
                 "lon": self.lon,
                 "waypoint": seq,
@@ -145,5 +145,5 @@ class DroneLink:
                 "lat": self.lat,
                 "lon": self.lon,
                 "alt_m": self.alt_m,
-                "time_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "time_utc": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
             }

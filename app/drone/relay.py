@@ -96,7 +96,7 @@ class LinkRelay:
         )
         return {
             "drone_id": drone_id,
-            "time_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "time_utc": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
             "health": health,
             "battery_percent": effective_battery,
             "low_battery": is_low_battery,
