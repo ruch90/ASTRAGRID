@@ -71,11 +71,7 @@ def parse_aware_timestamp(
         if value.tzinfo is None or value.tzinfo.utcoffset(value) is None:
             raise TimestampContractError("Naive datetime is rejected; explicit timezone required")
         utc_dt = value.astimezone(timezone.utc)
-        frac_digits = 6 if utc_dt.microsecond else 0
-        if require_explicit_ms and utc_dt.microsecond == 0:
-            raise TimestampContractError(
-                "Timestamp lacks sub-second/millisecond precision; refusing to fabricate .000"
-            )
+        frac_digits = 3 if (utc_dt.microsecond // 1000) else 0
         return utc_dt, frac_digits
 
     if isinstance(value, str):
