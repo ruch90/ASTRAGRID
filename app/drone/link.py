@@ -24,6 +24,7 @@ class DroneLink:
         self.last_heartbeat = None
         self.last_heartbeat_utc = None
         self.last_gps_utc = None
+        self.gps_fix_type = None
         self.lat = None
         self.lon = None
         self.alt_m = None
@@ -72,6 +73,17 @@ class DroneLink:
         except Exception:
             return None
 
+    def _has_valid_gps_fix(self, lat_raw, lon_raw) -> bool:
+        """
+        Require non-(0, 0) coordinates and, when GPS_RAW_INT fix_type has been
+        observed for this link, require fix_type >= 3 (3D fix or better).
+        """
+        if lat_raw == 0 and lon_raw == 0:
+            return False
+        if self.gps_fix_type is not None and self.gps_fix_type < 3:
+            return False
+        return True
+
     def _read_loop(self):
         while self.running:
             conn = self._connect()
@@ -98,11 +110,16 @@ class DroneLink:
                     if kind == "HEARTBEAT" and msg.type != mavutil.mavlink.MAV_TYPE_GCS:
                         self.last_heartbeat = time.monotonic()
                         self.last_heartbeat_utc = _now_p12_utc()
+                    elif kind == "GPS_RAW_INT":
+                        fix_type = getattr(msg, "fix_type", None)
+                        if fix_type is not None:
+                            self.gps_fix_type = int(fix_type)
                     elif kind == "GLOBAL_POSITION_INT":
-                        if msg.lat != 0 or msg.lon != 0:
+                        if self._has_valid_gps_fix(msg.lat, msg.lon):
                             self.lat = round(msg.lat / 1e7, 6)
                             self.lon = round(msg.lon / 1e7, 6)
                             self.alt_m = round(msg.relative_alt / 1000, 1)
+                            # Reception timestamp in DroneLink (no onboard GPS epoch field in GLOBAL_POSITION_INT).
                             self.last_gps_utc = _now_p12_utc()
                     elif kind == "SYS_STATUS" and msg.battery_remaining >= 0:
                         self.battery_percent = msg.battery_remaining

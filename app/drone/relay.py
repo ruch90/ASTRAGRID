@@ -135,20 +135,21 @@ class LinkRelay:
             effective_battery is not None and effective_battery <= self.low_battery_pct
         )
         now_p12 = to_p12_utc(datetime.now(timezone.utc), require_ms=True)
-        resolved_gps_utc = (
+        hb_p12 = (
+            to_p12_utc(last_heartbeat_utc, require_ms=True)
+            if last_heartbeat_utc is not None
+            else None
+        )
+        gps_p12 = (
             to_p12_utc(last_gps_utc, require_ms=True)
             if last_gps_utc is not None
-            else (now_p12 if (lat is not None and lon is not None) else None)
+            else None
         )
         return {
             "drone_id": drone_id,
             "time_utc": now_p12,
-            "last_heartbeat_utc": (
-                to_p12_utc(last_heartbeat_utc, require_ms=True)
-                if last_heartbeat_utc is not None
-                else now_p12
-            ),
-            "last_gps_utc": resolved_gps_utc,
+            "last_heartbeat_utc": hb_p12,
+            "last_gps_utc": gps_p12,
             "health": health,
             "battery_percent": effective_battery,
             "low_battery": is_low_battery,
