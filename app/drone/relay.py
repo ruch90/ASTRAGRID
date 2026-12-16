@@ -1,6 +1,8 @@
 import time
 from datetime import datetime, timezone
 
+from app.drone.integration_contract import build_readonly_telemetry_snapshot, to_p12_utc
+
 
 class LinkRelay:
     """Fault-injection relay sitting between DroneLink and a MAVLink stream."""
@@ -13,7 +15,7 @@ class LinkRelay:
         self._cut_until = {}
         self._killed = set()
         self._forced_battery = {}
-        self._dead_zones = []  # list of polygons: [[(lat, lon), ...], ...]
+        self._dead_zones = []
 
     def _now(self):
         return time.monotonic()
@@ -89,14 +91,64 @@ class LinkRelay:
             return "suspect"
         return "fine"
 
-    def build_update(self, drone_id, health, battery_pct, lat, lon, alt_m):
+    def build_readonly_snapshot(
+        self,
+        *,
+        drone_id,
+        health,
+        last_heartbeat_utc,
+        last_gps_utc,
+        battery_percent=None,
+        lat=None,
+        lon=None,
+        alt_m=None,
+    ):
+        effective_battery = (
+            self._forced_battery.get(drone_id, battery_percent)
+            if battery_percent is not None or drone_id in self._forced_battery
+            else None
+        )
+        return build_readonly_telemetry_snapshot(
+            drone_id=drone_id,
+            health=health,
+            last_heartbeat_utc=last_heartbeat_utc,
+            last_gps_utc=last_gps_utc,
+            battery_percent=effective_battery,
+            lat=lat,
+            lon=lon,
+            alt_m=alt_m,
+        )
+
+    def build_update(
+        self,
+        drone_id,
+        health,
+        battery_pct,
+        lat,
+        lon,
+        alt_m,
+        last_heartbeat_utc=None,
+        last_gps_utc=None,
+    ):
         effective_battery = self._forced_battery.get(drone_id, battery_pct)
         is_low_battery = (
             effective_battery is not None and effective_battery <= self.low_battery_pct
         )
+        now_p12 = to_p12_utc(datetime.now(timezone.utc), require_ms=True)
+        resolved_gps_utc = (
+            to_p12_utc(last_gps_utc, require_ms=True)
+            if last_gps_utc is not None
+            else (now_p12 if (lat is not None and lon is not None) else None)
+        )
         return {
             "drone_id": drone_id,
-            "time_utc": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+            "time_utc": now_p12,
+            "last_heartbeat_utc": (
+                to_p12_utc(last_heartbeat_utc, require_ms=True)
+                if last_heartbeat_utc is not None
+                else now_p12
+            ),
+            "last_gps_utc": resolved_gps_utc,
             "health": health,
             "battery_percent": effective_battery,
             "low_battery": is_low_battery,

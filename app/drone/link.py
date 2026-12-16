@@ -4,6 +4,12 @@ from datetime import datetime, timezone
 
 from pymavlink import mavutil
 
+from app.drone.integration_contract import build_readonly_telemetry_snapshot, to_p12_utc
+
+
+def _now_p12_utc() -> str:
+    return to_p12_utc(datetime.now(timezone.utc), require_ms=True)
+
 
 class DroneLink:
     """Listens to one drone and reports its health, position and battery."""
@@ -16,6 +22,8 @@ class DroneLink:
         self.lock = threading.Lock()
         self.started_at = time.monotonic()
         self.last_heartbeat = None
+        self.last_heartbeat_utc = None
+        self.last_gps_utc = None
         self.lat = None
         self.lon = None
         self.alt_m = None
@@ -40,7 +48,6 @@ class DroneLink:
             thread.join(timeout=3)
 
     def _heartbeat_loop(self):
-        # Tell the drone that a ground station is listening.
         while self.running:
             conn = self.conn
             if conn is not None:
@@ -58,7 +65,6 @@ class DroneLink:
             if conn.wait_heartbeat(timeout=5) is None:
                 conn.close()
                 return None
-            # Ask the drone to send its regular status messages.
             conn.mav.request_data_stream_send(
                 conn.target_system, conn.target_component,
                 mavutil.mavlink.MAV_DATA_STREAM_ALL, 4, 1)
@@ -70,7 +76,7 @@ class DroneLink:
         while self.running:
             conn = self._connect()
             if conn is None:
-                time.sleep(2)  # drone not there yet: try again shortly
+                time.sleep(2)
                 continue
             self.conn = conn
             quiet_since = time.monotonic()
@@ -79,7 +85,7 @@ class DroneLink:
                 if msg is None:
                     time.sleep(0.1)
                     if time.monotonic() - quiet_since > 3:
-                        break  # connection looks dead: reconnect
+                        break
                     continue
                 quiet_since = time.monotonic()
                 if msg.get_srcSystem() != self.drone_id:
@@ -91,11 +97,13 @@ class DroneLink:
                 with self.lock:
                     if kind == "HEARTBEAT" and msg.type != mavutil.mavlink.MAV_TYPE_GCS:
                         self.last_heartbeat = time.monotonic()
+                        self.last_heartbeat_utc = _now_p12_utc()
                     elif kind == "GLOBAL_POSITION_INT":
-                        if msg.lat != 0 or msg.lon != 0:  # (0, 0) means no GPS fix yet
+                        if msg.lat != 0 or msg.lon != 0:
                             self.lat = round(msg.lat / 1e7, 6)
                             self.lon = round(msg.lon / 1e7, 6)
                             self.alt_m = round(msg.relative_alt / 1000, 1)
+                            self.last_gps_utc = _now_p12_utc()
                     elif kind == "SYS_STATUS" and msg.battery_remaining >= 0:
                         self.battery_percent = msg.battery_remaining
             self.conn = None
@@ -111,7 +119,7 @@ class DroneLink:
             self.evidence.append({
                 "type": "waypoint_reached",
                 "drone_id": self.drone_id,
-                "time_utc": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+                "time_utc": _now_p12_utc(),
                 "lat": self.lat,
                 "lon": self.lon,
                 "waypoint": seq,
@@ -134,6 +142,21 @@ class DroneLink:
             return "suspect"
         return "fine"
 
+    def get_readonly_snapshot(self):
+        """Read-only telemetry snapshot for Person C with separate heartbeat and GPS timestamps."""
+        health = self.health()
+        with self.lock:
+            return build_readonly_telemetry_snapshot(
+                drone_id=self.drone_id,
+                health=health,
+                last_heartbeat_utc=self.last_heartbeat_utc,
+                last_gps_utc=self.last_gps_utc,
+                battery_percent=self.battery_percent,
+                lat=self.lat,
+                lon=self.lon,
+                alt_m=self.alt_m,
+            )
+
     def update(self):
         """One drone update in the agreed contract shape."""
         health = self.health()
@@ -141,9 +164,11 @@ class DroneLink:
             return {
                 "drone_id": self.drone_id,
                 "health": health,
+                "last_heartbeat_utc": self.last_heartbeat_utc,
+                "last_gps_utc": self.last_gps_utc,
                 "battery_percent": self.battery_percent,
                 "lat": self.lat,
                 "lon": self.lon,
                 "alt_m": self.alt_m,
-                "time_utc": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+                "time_utc": _now_p12_utc(),
             }
