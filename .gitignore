@@ -218,3 +218,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Person C local data and frontend build outputs
+data/route_report/
+web/node_modules/
+web/dist/
+.pytest_cache/

@@ -1,0 +1,57 @@
+{
+  "_notice": "DEMO DATA ONLY. Fictional evidence metadata records (no real media files). Same shape the media importer produces.",
+  "records": [
+    {
+      "evidence_id": "demo-evidence-001",
+      "original_filename": "DEMO_drone1_0001.JPG",
+      "evidence_type": "photo",
+      "capture_timestamp_utc": "2026-12-10T04:12:05.000Z",
+      "latitude": 19.4521,
+      "longitude": 72.8012,
+      "camera_model": "Demo Camera X1",
+      "file_size_bytes": 4182211,
+      "drone_id": 1,
+      "evidence_source": "sample_demo",
+      "validation_status": "complete"
+    },
+    {
+      "evidence_id": "demo-evidence-002",
+      "original_filename": "DEMO_drone1_0002.JPG",
+      "evidence_type": "photo",
+      "capture_timestamp_utc": "2026-12-10T04:16:40.000Z",
+      "latitude": 19.4563,
+      "longitude": 72.8049,
+      "camera_model": "Demo Camera X1",
+      "file_size_bytes": 4093115,
+      "drone_id": 1,
+      "evidence_source": "sample_demo",
+      "validation_status": "complete"
+    },
+    {
+      "evidence_id": "demo-evidence-003",
+      "original_filename": "DEMO_drone1_clip.MP4",
+      "evidence_type": "video",
+      "capture_timestamp_utc": "2026-12-10T04:20:11.000Z",
+      "latitude": null,
+      "longitude": null,
+      "camera_model": null,
+      "file_size_bytes": 25311802,
+      "drone_id": 1,
+      "evidence_source": "sample_demo",
+      "validation_status": "partial"
+    },
+    {
+      "evidence_id": "demo-evidence-004",
+      "original_filename": "DEMO_no_metadata.PNG",
+      "evidence_type": "photo",
+      "capture_timestamp_utc": null,
+      "latitude": null,
+      "longitude": null,
+      "camera_model": null,
+      "file_size_bytes": 912004,
+      "drone_id": null,
+      "evidence_source": "sample_demo",
+      "validation_status": "no_metadata"
+    }
+  ]
+}

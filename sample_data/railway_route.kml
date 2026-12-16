@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>DEMO - Fictional Rail Corridor (not a real railway)</name>
+    <description>Fictional demonstration geometry for AstraGrid. Not a real railway alignment.</description>
+    <Placemark>
+      <name>DEMO - Fictional Rail Corridor (not a real railway)</name>
+      <LineString>
+        <tessellate>1</tessellate>
+        <coordinates>72.8,19.45,0 72.80119,19.451956,0 72.802625,19.453758,0 72.80426,19.4554,0 72.806037,19.456903,0 72.807894,19.458317,0 72.809769,19.459708,0 72.811602,19.461149,0 72.813332,19.462701,0 72.814897,19.464404,0 72.816242,19.466267,0 72.817332,19.468275,0 72.818161,19.470392,0 72.818759,19.472578,0 72.819186,19.4748,0 72.819526,19.477035,0 72.819874,19.479269,0 72.820322,19.481487,0 72.820952,19.483665,0 72.821821,19.485768,0 72.822951,19.487756,0 72.824333,19.489595,0 72.825927,19.491273,0 72.827678,19.492804,0 72.829522,19.494233,0 72.831398,19.495624,0</coordinates>
+      </LineString>
+    </Placemark>
+  </Document>
+</kml>

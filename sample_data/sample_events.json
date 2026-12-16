@@ -1,0 +1,75 @@
+{
+  "_notice": "DEMO DATA ONLY. Fictional event display fixtures; not a real Brain or ledger workflow.",
+  "events": [
+    {
+      "minutes_ago": 55,
+      "event_type": "job_created",
+      "description": "Fictional demo job created.",
+      "drone_id": null,
+      "stretch_id": null
+    },
+    {
+      "minutes_ago": 50,
+      "event_type": "stretch_loaded",
+      "description": "Fictional demo stretches loaded.",
+      "drone_id": null,
+      "stretch_id": null
+    },
+    {
+      "minutes_ago": 48,
+      "event_type": "state_change",
+      "description": "Fictional demo state event for stretch 1.",
+      "drone_id": 1,
+      "stretch_id": 1
+    },
+    {
+      "minutes_ago": 40,
+      "event_type": "mission_approved",
+      "description": "Fictional demo mission approval event.",
+      "drone_id": 1,
+      "stretch_id": null
+    },
+    {
+      "minutes_ago": 38,
+      "event_type": "window_linked",
+      "description": "Fictional demo operating window linked.",
+      "drone_id": 1,
+      "stretch_id": null
+    },
+    {
+      "minutes_ago": 30,
+      "event_type": "window_relinked_by_operator",
+      "description": "Fictional demo operating window relinked by an operator.",
+      "drone_id": 2,
+      "stretch_id": null
+    },
+    {
+      "minutes_ago": 14,
+      "event_type": "window_unlinked_by_operator",
+      "description": "Fictional demo operating window unlinked by an operator.",
+      "drone_id": 3,
+      "stretch_id": null
+    },
+    {
+      "minutes_ago": 12,
+      "event_type": "evidence_linked",
+      "description": "Fictional demo evidence linked.",
+      "drone_id": 1,
+      "stretch_id": 5
+    },
+    {
+      "minutes_ago": 5,
+      "event_type": "evidence_assigned_by_operator",
+      "description": "Fictional demo evidence assignment event.",
+      "drone_id": 2,
+      "stretch_id": 10
+    },
+    {
+      "minutes_ago": 2,
+      "event_type": "evidence_cleared_by_operator",
+      "description": "Fictional demo evidence cleared by an operator.",
+      "drone_id": null,
+      "stretch_id": 6
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+# Person C (Route, Screen and Output) dependencies.
+# NOT a replacement for the root requirements.txt: merge these lines into it
+# (skip any package that is already listed there).
+# Tested with Python 3.12 using the versions in the comments.
+fastapi>=0.115            # tested 0.166.0
+uvicorn[standard]>=0.30   # tested 0.56.0 (includes websockets)
+python-multipart>=0.0.9   # file uploads; tested 0.0.34
+pydantic>=2.7             # tested 2.14.4
+shapely>=2.0              # tested 2.2.0
+pyproj>=3.6               # tested 3.8.0
+geopandas>=1.0            # tested 1.2.1
+pandas>=2.2               # installed with geopandas; tested 3.0.6
+pillow>=10.0              # tested 13.0.0
+ExifRead>=3.0             # tested 3.5.1
+reportlab>=4.0            # tested 5.0.1
+# ---- testing ----
+pytest>=8.0               # tested 9.2.0
+httpx>=0.27               # required by FastAPI TestClient; tested 0.29.0
+pypdf>=4.0                # optional: lets one PDF-text test run (it is skipped without it)

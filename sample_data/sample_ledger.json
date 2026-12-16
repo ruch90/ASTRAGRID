@@ -1,0 +1,159 @@
+{
+  "_notice": "DEMO DATA ONLY. Fictional ledger snapshot for demonstrating the AstraGrid dashboard. It is NOT read from the real Brain/ledger and NOT real drone telemetry. Timestamps are generated relative to 'now' by SampleLedgerProvider.",
+  "stretches": [
+    {
+      "stretch_id": 1,
+      "state": "confirmed",
+      "drone_id": 1,
+      "trip": 1,
+      "evidence_refs": [
+        "demo-evidence-001"
+      ],
+      "updated_minutes_ago": 48
+    },
+    {
+      "stretch_id": 2,
+      "state": "confirmed",
+      "drone_id": 1,
+      "trip": 1,
+      "evidence_refs": [
+        "demo-evidence-001"
+      ],
+      "updated_minutes_ago": 46
+    },
+    {
+      "stretch_id": 3,
+      "state": "confirmed",
+      "drone_id": 1,
+      "trip": 1,
+      "evidence_refs": [
+        "demo-evidence-002"
+      ],
+      "updated_minutes_ago": 44
+    },
+    {
+      "stretch_id": 4,
+      "state": "confirmed",
+      "drone_id": 1,
+      "trip": 1,
+      "evidence_refs": [
+        "demo-evidence-002"
+      ],
+      "updated_minutes_ago": 42
+    },
+    {
+      "stretch_id": 5,
+      "state": "confirmed",
+      "drone_id": 1,
+      "trip": 1,
+      "evidence_refs": [
+        "demo-evidence-003"
+      ],
+      "updated_minutes_ago": 40
+    },
+    {
+      "stretch_id": 6,
+      "state": "not_sure",
+      "drone_id": 1,
+      "trip": 1,
+      "evidence_refs": [],
+      "updated_minutes_ago": 38
+    },
+    {
+      "stretch_id": 7,
+      "state": "refly_needed",
+      "drone_id": 2,
+      "trip": 1,
+      "evidence_refs": [
+        "demo-evidence-004"
+      ],
+      "updated_minutes_ago": 30
+    },
+    {
+      "stretch_id": 8,
+      "state": "reassigned",
+      "drone_id": 3,
+      "trip": 2,
+      "evidence_refs": [],
+      "updated_minutes_ago": 12
+    },
+    {
+      "stretch_id": 9,
+      "state": "in_progress",
+      "drone_id": 2,
+      "trip": 2,
+      "evidence_refs": [],
+      "updated_minutes_ago": 2
+    },
+    {
+      "stretch_id": 10,
+      "state": "assigned",
+      "drone_id": 2,
+      "trip": 2,
+      "evidence_refs": [],
+      "updated_minutes_ago": 5
+    },
+    {
+      "stretch_id": 11,
+      "state": "planned",
+      "drone_id": null,
+      "trip": null,
+      "evidence_refs": [],
+      "updated_minutes_ago": null
+    },
+    {
+      "stretch_id": 12,
+      "state": "planned",
+      "drone_id": null,
+      "trip": null,
+      "evidence_refs": [],
+      "updated_minutes_ago": null
+    },
+    {
+      "stretch_id": 13,
+      "state": "planned",
+      "drone_id": null,
+      "trip": null,
+      "evidence_refs": [],
+      "updated_minutes_ago": null
+    }
+  ],
+  "drones": [
+    {
+      "drone_id": 1,
+      "name": "Demo Drone 1",
+      "battery_percent": 64,
+      "comm_health": "good",
+      "latitude": 19.4712,
+      "longitude": 72.8105,
+      "altitude_m": 42.5,
+      "flight_mode": "AUTO",
+      "heartbeat_seconds_ago": 2,
+      "position_seconds_ago": 3
+    },
+    {
+      "drone_id": 2,
+      "name": "Demo Drone 2",
+      "battery_percent": 41,
+      "comm_health": "degraded",
+      "latitude": 19.4786,
+      "longitude": 72.8171,
+      "altitude_m": 38.0,
+      "flight_mode": "AUTO",
+      "heartbeat_seconds_ago": 4,
+      "position_seconds_ago": 240
+    },
+    {
+      "drone_id": 3,
+      "name": "Demo Drone 3",
+      "battery_percent": null,
+      "comm_health": null,
+      "latitude": null,
+      "longitude": null,
+      "altitude_m": null,
+      "flight_mode": null,
+      "heartbeat_seconds_ago": null,
+      "position_seconds_ago": null
+    }
+  ]
+}
