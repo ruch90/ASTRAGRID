@@ -32,41 +32,36 @@ def _assert_raises(exc_type, fn, *args, **kwargs):
 def main() -> None:
     print(f"Python version: {sys.version.split()[0]}")
 
-    # 1. Naive timestamps rejected (never assumed UTC)
+    # 1. Naive timestamps rejected; non-ms rejected when require_ms=True; offsets converted to UTC
     _assert_raises(TimestampContractError, to_p12_utc, datetime(2026, 12, 16, 10, 15, 30, 123000))
     _assert_raises(TimestampContractError, to_p12_utc, "2026-12-16T10:15:30.123")
-    # Whole-second timestamps rejected when require_ms=True (no fabricated .000)
     _assert_raises(TimestampContractError, to_p12_utc, "2026-12-16T10:15:30Z", require_ms=True)
-    # Aware timestamp with offset converted to UTC P12
     assert to_p12_utc("2026-12-16T15:42:30.456+05:30") == "2026-12-16T10:12:30.456Z"
 
     # 2. Leap seconds & GPS week rollover
-    # 2016-06-01 -> 17s leap offset; 2026-12-16 -> 18s leap offset
     ref_2016 = datetime(2016, 6, 1, tzinfo=timezone.utc)
-    # GPS week since 1980-01-06 to 2016-06-01 is ~1899 weeks; wrapped 10-bit week = 1899 % 1024 = 875
     conv_2016 = gps_week_ms_to_utc_info(875, 1000.0, reference_utc=ref_2016)
     assert conv_2016.provenance["leap_seconds_applied"] == 17
     assert conv_2016.provenance["rollovers_added"] == 1
     assert P12_RE.match(conv_2016.p12_utc)
 
     ref_2026 = datetime(2026, 12, 16, tzinfo=timezone.utc)
-    # Wrapped 10-bit week for late 2026 (~2449 % 1024 = 401), 2 rollovers added
     conv_2026 = gps_week_ms_to_utc_info(401, 2500.0, reference_utc=ref_2026)
     assert conv_2026.provenance["leap_seconds_applied"] == 18
     assert conv_2026.provenance["rollovers_added"] == 2
     assert P12_RE.match(conv_2026.p12_utc)
 
-    # 3. TimeUS interpolation including before first GPS anchor
+    # 3. TimeUS interpolation before anchor
     _, pre_p12, pre_prov = interpolate_time_us_from_anchor(
         anchor_gps_utc=conv_2026.utc_dt,
         anchor_time_us=2_000_000,
-        target_time_us=1_500_000,  # 500ms before anchor
+        target_time_us=1_500_000,
         base_provenance=conv_2026.provenance,
     )
     assert pre_prov["delta_us"] == -500_000
     assert P12_RE.match(pre_p12)
 
-    # 4. Strict drone_id (1..255, no bool or str) & Brain position shape ('type': 'position', no alt_m)
+    # 4. Strict drone_id & position shape ('type': 'position', no alt_m)
     _assert_raises(ValueError, normalize_position_record, {
         "type": "position", "source": "flight_log", "drone_id": True,
         "time_utc": "2026-12-16T10:15:30.123Z", "lat": 19.2, "lon": 72.9,
@@ -114,7 +109,7 @@ def main() -> None:
     assert snap["battery_percent"] is None
     assert snap["lat"] is None
 
-    # 6. Closed flight window record (started_utc / ended_utc, trip omitted by default)
+    # 6. Closed flight window record (started_utc / ended_utc, trip omitted)
     win = format_closed_flight_window_record(
         drone_id=3,
         source="flight_log",
