@@ -197,18 +197,33 @@ def interpolate_time_us_from_anchor(
     anchor_time_us: int,
     target_time_us: int,
     base_provenance: dict[str, Any] | None = None,
+    prev_time_us: int | None = None,
+    max_abs_delta_us: int | None = None,
 ) -> tuple[datetime, str, dict[str, Any]]:
     """
     Interpolate UTC and P12 UTC for a record with target_time_us from a validated
-    GPS anchor (anchor_gps_utc, anchor_time_us). Works for records before or after
-    anchor_time_us within the same boot session, while rejecting unreliable/pre-epoch results.
+    GPS anchor (anchor_gps_utc, anchor_time_us). Rejects pre-epoch timestamps,
+    non-monotonic TimeUS drops across reboots/resets, and out-of-window deltas.
     """
     if anchor_gps_utc.tzinfo is None or anchor_gps_utc.tzinfo.utcoffset(anchor_gps_utc) is None:
         raise TimestampContractError("anchor_gps_utc must be timezone-aware")
     if isinstance(anchor_time_us, bool) or isinstance(target_time_us, bool):
         raise ValueError("time_us values must be integers, not booleans")
+    if prev_time_us is not None:
+        if isinstance(prev_time_us, bool):
+            raise ValueError("prev_time_us must be an integer, not a boolean")
+        if int(target_time_us) < int(prev_time_us):
+            raise TimestampContractError(
+                "TimeUS moved backward relative to previous record; possible reboot or reset"
+            )
+    if max_abs_delta_us is not None:
+        if isinstance(max_abs_delta_us, bool) or int(max_abs_delta_us) < 0:
+            raise ValueError("max_abs_delta_us must be a non-negative integer")
 
     delta_us = int(target_time_us) - int(anchor_time_us)
+    if max_abs_delta_us is not None and abs(delta_us) > int(max_abs_delta_us):
+        raise TimestampContractError("TimeUS interpolation offset exceeds allowed boundary window")
+
     interp_dt = anchor_gps_utc.astimezone(timezone.utc) + timedelta(microseconds=delta_us)
     if interp_dt < GPS_EPOCH:
         raise TimestampContractError("Interpolated timestamp precedes GPS epoch")

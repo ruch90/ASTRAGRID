@@ -142,6 +142,11 @@ def extract_flight_log_positions(
             continue
 
     records: list[dict[str, Any]] = []
+    prev_time_us: int | None = None
+    monotonic_before_anchor = True
+    max_interp_delta_us = 300_000_000
+    max_clock_drift_us = 2_000_000
+
     for row in raw_gps_rows:
         st = row["status"]
         lat, lon = row["lat"], row["lon"]
@@ -149,6 +154,17 @@ def extract_flight_log_positions(
             continue
         if lat is None or lon is None or (float(lat) == 0.0 and float(lon) == 0.0):
             continue
+
+        curr_time_us: int | None = int(row["time_us"]) if row["time_us"] is not None else None
+        if curr_time_us is not None and prev_time_us is not None and curr_time_us < prev_time_us:
+            # Detected TimeUS drop/reset (reboot or new flight segment): invalidate old anchor.
+            anchor_utc = None
+            anchor_time_us = None
+            anchor_prov = None
+            if records:
+                monotonic_before_anchor = False
+        if curr_time_us is not None:
+            prev_time_us = curr_time_us
 
         time_utc_str: str | None = None
         row_prov: dict[str, Any] = {}
@@ -160,16 +176,31 @@ def extract_flight_log_positions(
                 time_us=row["time_us"],
                 reference_utc=reference_utc,
             )
+            if anchor_utc is None:
+                anchor_utc = conv.utc_dt
+                anchor_time_us = curr_time_us
+                anchor_prov = conv.provenance
+            elif anchor_time_us is not None and curr_time_us is not None:
+                us_delta = curr_time_us - anchor_time_us
+                utc_delta_us = int((conv.utc_dt - anchor_utc).total_seconds() * 1_000_000)
+                if abs(us_delta - utc_delta_us) > max_clock_drift_us:
+                    anchor_utc = conv.utc_dt
+                    anchor_time_us = curr_time_us
+                    anchor_prov = conv.provenance
+
             time_utc_str = conv.p12_utc
             row_prov = dict(conv.provenance)
         except (TimestampContractError, ValueError):
-            if anchor_utc is not None and anchor_time_us is not None and row["time_us"] is not None:
+            if anchor_utc is not None and anchor_time_us is not None and curr_time_us is not None:
+                if curr_time_us < anchor_time_us and not monotonic_before_anchor:
+                    continue
                 try:
                     _, interp_p12, interp_prov = interpolate_time_us_from_anchor(
                         anchor_gps_utc=anchor_utc,
                         anchor_time_us=anchor_time_us,
-                        target_time_us=int(row["time_us"]),
+                        target_time_us=curr_time_us,
                         base_provenance=anchor_prov,
+                        max_abs_delta_us=max_interp_delta_us,
                     )
                     time_utc_str = interp_p12
                     row_prov = interp_prov
