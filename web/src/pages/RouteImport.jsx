@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import StateBadge from "../components/StateBadge";
 import RouteMap from "../components/RouteMap";
-import { ErrorBox } from "../components/StatusViews";
+import { DemoBanner, ErrorBox } from "../components/StatusViews";
 import { errorMessage } from "../services/api";
 import { formatBytes, formatKm, formatMetres } from "../utils/format";
 
@@ -37,6 +37,7 @@ export default function RouteImport({ api, routeData, snapshot, onChanged }) {
     <div className="page">
       <h1>Route and stretches</h1>
       <p className="lead">Import a route file, then split it into stretches.</p>
+      <DemoBanner ledger={snapshot?.ledger} telemetrySource={snapshot?.telemetry_source || (snapshot?.ledger?.is_simulated ? "simulated" : "unavailable")} />
 
       <section className="panel">
         <h2 className="panel-title">1. Import route</h2>

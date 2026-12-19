@@ -140,6 +140,7 @@ class DroneStatus(BaseModel):
     longitude: Optional[float] = None
     altitude_m: Optional[float] = None
     flight_mode: Optional[str] = None
+    armed: Optional[bool] = None
     last_heartbeat_utc: Optional[str] = None  # communication freshness
     position_timestamp_utc: Optional[str] = None  # GPS position freshness (separate!)
 
@@ -163,14 +164,33 @@ class OperationalEvent(BaseModel):
         return validate_utc_millis(value)
 
 
+class SimulatedEvidenceMetadata(BaseModel):
+    """Offline fixture metadata; never an authoritative Brain evidence association."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    record_id: StrictStr
+    evidence_type: Literal["footage", "position", "waypoint_reached"]
+    drone_id: DroneId
+    source_timestamp_raw: StrictStr
+    source: Literal["live", "flight_log", "video_file"]
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    waypoint: Optional[StrictInt] = None
+    file: Optional[StrictStr] = None
+    duration_s: Optional[float] = None
+    is_simulated: Literal[True] = True
+
+
 class LedgerSnapshot(BaseModel):
-    source: str  # "sample" or "brain"
+    source: str  # "sample", "offline_feed" or "brain"
     is_simulated: bool
     label: str
     generated_at_utc: str
     stretches: list[LedgerStretchState]
     drones: list[DroneStatus]
     events: list[OperationalEvent]
+    simulated_evidence: list[SimulatedEvidenceMetadata] = Field(default_factory=list)
 
     @field_validator("generated_at_utc")
     @classmethod

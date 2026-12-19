@@ -44,6 +44,9 @@ export function makeApi(base) {
       return http.post("/api/evidence/import", fd).then((r) => r.data);
     },
     listEvidence: () => http.get("/api/evidence").then((r) => r.data.records),
+    submitEvidenceToBrain: (evidenceId) => http.post(`/api/brain/evidence/${encodeURIComponent(evidenceId)}`).then((r) => r.data),
+    getBrainEvidence: (evidenceId) => http.get(`/api/brain/evidence/${encodeURIComponent(evidenceId)}`).then((r) => r.data),
+    listBrainEvidence: () => http.get("/api/brain/evidence").then((r) => r.data),
     // Downloads a report and saves it with the server-provided filename.
     downloadReport: async (fmt) => {
       const r = await http.get(`/api/reports/${fmt}`, { responseType: "blob" });

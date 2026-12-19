@@ -1,0 +1,19 @@
+{"type": "footage", "drone_id": 1, "time_utc": "2026-12-02T06:00:00Z", "lat": -35.363262, "lon": 149.165237, "file": "drone1_clip1.mp4", "duration_s": 60, "source": "video_file"}
+{"type": "footage", "drone_id": 2, "time_utc": "2026-12-02T06:00:00Z", "lat": -35.363262, "lon": 149.165737, "file": "drone2_clip1.mp4", "duration_s": 45, "source": "video_file"}
+{"type": "footage", "drone_id": 3, "time_utc": "2026-12-02T06:00:00Z", "lat": -35.363262, "lon": 149.166237, "file": "drone3_clip1.mp4", "duration_s": 60, "source": "video_file"}
+{"type": "waypoint_reached", "drone_id": 1, "time_utc": "2026-12-02T06:00:15Z", "lat": -35.362587, "lon": 149.165237, "waypoint": 1, "source": "live"}
+{"type": "waypoint_reached", "drone_id": 2, "time_utc": "2026-12-02T06:00:15Z", "lat": -35.362587, "lon": 149.165737, "waypoint": 1, "source": "live"}
+{"type": "waypoint_reached", "drone_id": 3, "time_utc": "2026-12-02T06:00:15Z", "lat": -35.362587, "lon": 149.166237, "waypoint": 1, "source": "live"}
+{"type": "waypoint_reached", "drone_id": 1, "time_utc": "2026-12-02T06:00:30Z", "lat": -35.361912, "lon": 149.165237, "waypoint": 2, "source": "live"}
+{"type": "waypoint_reached", "drone_id": 2, "time_utc": "2026-12-02T06:00:30Z", "lat": -35.361912, "lon": 149.165737, "waypoint": 2, "source": "live"}
+{"type": "waypoint_reached", "drone_id": 3, "time_utc": "2026-12-02T06:00:30Z", "lat": -35.361912, "lon": 149.166237, "waypoint": 2, "source": "live"}
+{"type": "position", "drone_id": 2, "time_utc": "2026-12-02T06:00:35Z", "lat": -35.361687, "lon": 149.165737, "source": "flight_log"}
+{"type": "position", "drone_id": 2, "time_utc": "2026-12-02T06:00:40Z", "lat": -35.361462, "lon": 149.165737, "source": "flight_log"}
+{"type": "waypoint_reached", "drone_id": 1, "time_utc": "2026-12-02T06:00:45Z", "lat": -35.361237, "lon": 149.165237, "waypoint": 3, "source": "live"}
+{"type": "position", "drone_id": 2, "time_utc": "2026-12-02T06:00:45Z", "lat": -35.361237, "lon": 149.165737, "source": "flight_log"}
+{"type": "waypoint_reached", "drone_id": 3, "time_utc": "2026-12-02T06:00:45Z", "lat": -35.361237, "lon": 149.166237, "waypoint": 3, "source": "live"}
+{"type": "position", "drone_id": 2, "time_utc": "2026-12-02T06:00:50Z", "lat": -35.361012, "lon": 149.165737, "source": "flight_log"}
+{"type": "position", "drone_id": 2, "time_utc": "2026-12-02T06:00:55Z", "lat": -35.360787, "lon": 149.165737, "source": "flight_log"}
+{"type": "waypoint_reached", "drone_id": 1, "time_utc": "2026-12-02T06:01:00Z", "lat": -35.360562, "lon": 149.165237, "waypoint": 4, "source": "live"}
+{"type": "position", "drone_id": 2, "time_utc": "2026-12-02T06:01:00Z", "lat": -35.360562, "lon": 149.165737, "source": "flight_log"}
+{"type": "waypoint_reached", "drone_id": 3, "time_utc": "2026-12-02T06:01:00Z", "lat": -35.360562, "lon": 149.166237, "waypoint": 4, "source": "live"}

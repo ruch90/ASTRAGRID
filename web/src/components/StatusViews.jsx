@@ -22,12 +22,15 @@ export function Empty({ title, children, action }) {
   );
 }
 
-export function DemoBanner({ ledger }) {
+export function DemoBanner({ ledger, telemetrySource }) {
   if (!ledger?.is_simulated) return null;
+  const telemetryText = telemetrySource === "live"
+    ? "Drone cards use live read-only telemetry; route states and events remain fictional."
+    : "Drone positions, states and events are simulated; this is not real telemetry or a real flight.";
   return (
     <div className="demo-banner" role="note">
-      <strong>Demo data.</strong> {ledger.label}. Drone positions, states and events on this screen are
-      simulated and are not real telemetry or a real flight.
+      <strong>Demo ledger.</strong> {ledger.label}. {telemetryText} Any displayed evidence metadata
+      is simulated; it is not real media or an authoritative Brain association.
     </div>
   );
 }

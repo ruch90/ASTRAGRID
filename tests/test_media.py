@@ -78,9 +78,29 @@ def test_missing_metadata_stays_null(svc):
     b = io.BytesIO()
     Image.new("RGB", (8, 8)).save(b, "PNG")
     rec = svc.import_stream("plain.png", io.BytesIO(b.getvalue()))
+    assert rec["evidence_type"] == "photo"
     assert rec["latitude"] is None and rec["longitude"] is None
     assert rec["capture_timestamp_utc"] is None and rec["camera_model"] is None
     assert rec["validation_status"] == "no_metadata"
+
+
+def test_valid_jpeg_is_accepted_after_full_decode(svc):
+    rec = svc.import_stream("valid.jpg", jpeg_bytes(gps_time=True))
+    assert rec["evidence_type"] == "photo"
+    assert rec["width"] == 32 and rec["height"] == 24
+    assert rec["capture_timestamp_utc"] == "2026-12-10T04:30:15.000Z"
+
+
+def test_valid_png_without_exif_is_accepted_and_stays_null(svc, tmp_path):
+    b = io.BytesIO()
+    Image.new("RGB", (8, 8)).save(b, "PNG")
+    raw = b.getvalue()
+    rec = svc.import_stream("plain.png", io.BytesIO(raw))
+    assert rec["evidence_type"] == "photo"
+    assert rec["width"] == 8 and rec["height"] == 8
+    assert rec["capture_timestamp_utc"] is None
+    assert rec["latitude"] is None and rec["longitude"] is None
+    assert (tmp_path / "evidence" / rec["stored_filename"]).read_bytes() == raw
 
 
 def test_photo_without_gps_has_null_coordinates_not_zero(svc):
@@ -103,6 +123,30 @@ def test_truncated_image_rejected(svc):
     data = jpeg_bytes().getvalue()
     with pytest.raises(MediaValidationError):
         svc.import_stream("cut.jpg", io.BytesIO(data[: len(data) // 3]))
+
+
+def test_one_third_jpeg_that_passed_header_verification_is_rejected_and_not_stored(svc, tmp_path):
+    # Reproduce the 16x12, 633-byte JPEG found in the audit: its first 211 bytes
+    # pass header verification but cannot be fully decoded.
+    b = io.BytesIO()
+    Image.new("RGB", (16, 12), (40, 90, 150)).save(b, "JPEG")
+    original = b.getvalue()
+    truncated = original[: len(original) // 3]
+    assert len(original) == 633 and len(truncated) == 211
+
+    with pytest.raises(MediaValidationError, match="could not be read as an image"):
+        svc.import_stream("truncated.jpg", io.BytesIO(truncated))
+
+    assert list((tmp_path / "evidence").glob("ev-*")) == []
+    assert svc.list_records() == []
+
+
+def test_corrupt_image_data_rejected_and_not_stored(svc, tmp_path):
+    corrupt = b"\xff\xd8\xff" + b"\x00" * 128
+    with pytest.raises(MediaValidationError, match="could not be read as an image"):
+        svc.import_stream("corrupt.jpg", io.BytesIO(corrupt))
+    assert list((tmp_path / "evidence").glob("ev-*")) == []
+    assert svc.list_records() == []
 
 
 def test_size_limit(svc, monkeypatch):

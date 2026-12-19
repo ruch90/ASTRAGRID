@@ -224,3 +224,30 @@ data/route_report/
 web/node_modules/
 web/dist/
 .pytest_cache/
+
+# Local SITL / MAVLink / backup artifacts
+eeprom.bin
+mav.parm
+mav.tlog
+mav.tlog.raw
+logs/
+terrain/
+*.bak
+*.bak2
+*.69_backup
+data/*.db-wal
+data/*.db-shm
+
+# Local SITL / MAVLink / backup artifacts
+eeprom.bin
+mav.parm
+mav.tlog
+mav.tlog.raw
+logs/
+terrain/
+*.bak
+*.bak2
+*.69_backup
+data/*.db-wal
+data/*.db-shm
+data/*.db.bak*

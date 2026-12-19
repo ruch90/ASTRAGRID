@@ -28,7 +28,7 @@ def upload(client, name="r.geojson", data=None):
 
 def test_health(client):
     j = client.get("/api/health").json()
-    assert j["status"] == "ok" and j["ledger_provider"] == {"name": "sample", "is_simulated": True}
+    assert j["status"] == "ok" and j["ledger_provider"] == {"name": "offline_feed", "is_simulated": True}
     assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z", j["time_utc"])
 
 
@@ -65,18 +65,25 @@ def test_dashboard_sample_data(client):
     assert empty["route"] is None and empty["totals"]["total_stretches"] == 0
     assert client.post("/api/demo/load").status_code == 200
     d = client.get("/api/dashboard").json()
-    assert d["ledger"]["is_simulated"] is True and "SAMPLE" in d["ledger"]["label"]
+    assert d["ledger"]["is_simulated"] is True and "SIMULATED OFFLINE FEED" in d["ledger"]["label"]
     assert d["totals"]["confirmed_m"] == 2500.0 and d["totals"]["drone_count"] == 3
     assert {s["state"] for s in d["stretches"]} == {"planned", "assigned", "in_progress", "confirmed",
                                                     "not_sure", "refly_needed", "reassigned"}
     by_id = {x["drone_id"]: x for x in d["drones"]}
     d1, d2, d3 = by_id[1], by_id[2], by_id[3]
-    assert d1["heartbeat_freshness"] == "live" and d1["position_freshness"] == "current"
-    # fresh heartbeat but old GPS position must NOT look current
-    assert d2["heartbeat_freshness"] == "live" and d2["position_freshness"] == "stale"
-    # nulls stay null, never zero
-    assert d3["battery_percent"] is None and d3["latitude"] is None and d3["altitude_m"] is None
-    assert d3["heartbeat_freshness"] == "unavailable" and d3["position_freshness"] == "unavailable"
+    # These are the latest values in drone_updates.jsonl, not the old dynamic demo drones.
+    assert d1["battery_percent"] == 88.0
+    assert (d1["latitude"], d1["longitude"], d1["comm_health"]) == (-35.360562, 149.165237, "fine")
+    assert d2["comm_health"] == "lost"
+    # Feed time_utc is not an independent heartbeat or GPS receipt timestamp.
+    assert all(x["heartbeat_freshness"] == "unavailable" for x in (d1, d2, d3))
+    assert all(x["position_freshness"] == "unavailable" for x in (d1, d2, d3))
+    assert all(x["last_heartbeat_utc"] is None and x["position_timestamp_utc"] is None
+               for x in (d1, d2, d3))
+    assert all(x["latitude"] is not None and x["longitude"] is not None for x in (d1, d2, d3))
+    assert all(x["battery_percent"] is not None for x in (d1, d2, d3))
+    assert len(d["simulated_evidence"]) == 19
+    assert all(item["is_simulated"] for item in d["simulated_evidence"])
     assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z", d["events"][0]["timestamp_utc"])
 
 
@@ -112,6 +119,26 @@ def test_evidence_import_and_list(client):
     only_bad = client.post("/api/evidence/import", files=[("files", ("bad.pdf", b"%PDF"))])
     assert only_bad.status_code == 400 and only_bad.json()["detail"]["code"] == "invalid_media"
     assert len(client.get("/api/evidence").json()["records"]) == 1
+
+
+def test_api_rejects_truncated_jpeg_without_storage_or_listing(client, tmp_path):
+    image = io.BytesIO()
+    Image.new("RGB", (16, 12), (40, 90, 150)).save(image, "JPEG")
+    original = image.getvalue()
+    truncated = original[: len(original) // 3]
+    assert len(truncated) == 211
+
+    response = client.post(
+        "/api/evidence/import",
+        files={"files": ("truncated.jpg", truncated, "image/jpeg")},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"]["code"] == "invalid_media"
+    assert response.json()["detail"]["rejected"][0]["filename"] == "truncated.jpg"
+    assert client.get("/api/evidence").json()["records"] == []
+    evidence_dir = tmp_path / "evidence"
+    assert list(evidence_dir.glob("ev-*")) == []
 
 
 @pytest.mark.parametrize("drone_id", ["0", "256", "-1"])

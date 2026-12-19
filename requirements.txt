@@ -1,0 +1,25 @@
+# AstraGrid Python runtime dependencies (Person C + Person A).
+# Keep this as the combined application manifest; C's feature manifest remains
+# available separately in requirements-route-report.txt.
+
+# Runtime dependencies: Person C route/report API, geospatial processing,
+# media metadata and PDF report generation.
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9
+pydantic>=2.7
+shapely>=2.0
+pyproj>=3.6
+geopandas>=1.0
+pandas>=2.2
+pillow>=10.0
+ExifRead>=3.0
+reportlab>=4.0
+
+# Runtime dependency: Person A MAVLink communication and flight-log reader.
+pymavlink==2.4.50
+
+# Development and test dependencies.
+pytest>=8.0
+httpx>=0.27
+pypdf>=4.0  # Optional: enables the PDF text-inspection test.

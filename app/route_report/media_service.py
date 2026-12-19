@@ -107,8 +107,13 @@ def read_photo_metadata(path: Path) -> dict:
         with Image.open(path) as im:
             im.verify()
         with Image.open(path) as im:
+            # verify() checks the file structure but does not decode the pixel
+            # data. Reopen (verify invalidates the image object), then force a
+            # complete decode before accepting or storing the upload.
+            im.load()
             out["width"], out["height"] = im.size
-    except (UnidentifiedImageError, OSError, SyntaxError) as exc:
+    except (UnidentifiedImageError, OSError, SyntaxError, ValueError, EOFError,
+            Image.DecompressionBombError) as exc:
         raise MediaValidationError(f"The file could not be read as an image ({exc}).")
 
     try:
@@ -290,6 +295,23 @@ class MediaService:
     def list_records(self) -> list[dict]:
         with self._lock:
             return list(reversed(self._read_index()))
+
+    def set_brain_evidence_id(self, evidence_id: str, brain_evidence_id: int) -> dict:
+        """Keep a local cross-reference to B's authoritative evidence ID.
+
+        This is intake metadata only; Brain remains authoritative for the record
+        and its association.
+        """
+        if type(brain_evidence_id) is not int or brain_evidence_id < 1:
+            raise ValueError("Brain evidence ID must be a positive integer.")
+        with self._lock:
+            records = self._read_index()
+            for record in records:
+                if record.get("evidence_id") == evidence_id:
+                    record["brain_evidence_id"] = brain_evidence_id
+                    self._write_index(records)
+                    return dict(record)
+        raise KeyError(evidence_id)
 
     def replace_sample_records(self, records: list[dict]) -> None:
         """Used by the demo loader only: swaps previous demo records for fresh ones."""

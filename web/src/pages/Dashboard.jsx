@@ -2,6 +2,7 @@ import RouteMap from "../components/RouteMap";
 import OverviewStrip from "../components/OverviewStrip";
 import DronePanel from "../components/DronePanel";
 import EventFeed from "../components/EventFeed";
+import SimulatedEvidenceFeed from "../components/SimulatedEvidenceFeed";
 import ProgressPanel from "../components/ProgressPanel";
 import { DemoBanner, Empty, ErrorBox, Loading } from "../components/StatusViews";
 import { errorMessage } from "../services/api";
@@ -12,6 +13,7 @@ export default function Dashboard({ snapshot, error, link, routeData, onRefresh,
   if (!snapshot && !error) return <div className="page"><h1>Dashboard</h1><Loading text="Loading dashboard..." /></div>;
   if (!snapshot) return <div className="page"><h1>Dashboard</h1><ErrorBox title="Dashboard unavailable" message={errorMessage(error)} onRetry={onRefresh} /></div>;
 
+  const telemetrySource = snapshot.telemetry_source || (snapshot.ledger.is_simulated ? "simulated" : "unavailable");
   const hasStretches = snapshot.stretches.length > 0;
   return (
     <div className="page">
@@ -26,7 +28,7 @@ export default function Dashboard({ snapshot, error, link, routeData, onRefresh,
         </div>
       </div>
 
-      <DemoBanner ledger={snapshot.ledger} />
+      <DemoBanner ledger={snapshot.ledger} telemetrySource={telemetrySource} />
       {error && <ErrorBox title="Latest update failed" message={errorMessage(error)} />}
       {snapshot.ledger.unmatched_stretch_ids.length > 0 && (
         <div className="notice">The ledger lists stretch IDs that are not on this route: {snapshot.ledger.unmatched_stretch_ids.join(", ")}.</div>
@@ -46,7 +48,7 @@ export default function Dashboard({ snapshot, error, link, routeData, onRefresh,
           <RouteMap routeData={routeData} stretches={snapshot.stretches} drones={snapshot.drones} />
         </section>
         <section className="panel">
-          <h2 className="panel-title">Drone health</h2>
+          <h2 className="panel-title">Drone health · {telemetrySource === "live" ? "LIVE" : telemetrySource === "simulated" ? "SIMULATED" : "UNAVAILABLE"}</h2>
           <DronePanel drones={snapshot.drones} />
         </section>
       </div>
@@ -60,6 +62,12 @@ export default function Dashboard({ snapshot, error, link, routeData, onRefresh,
           <h2 className="panel-title">Operational events</h2>
           <EventFeed events={snapshot.events} />
         </section>
+        {snapshot.ledger.source === "offline_feed" && (
+          <section className="panel">
+            <h2 className="panel-title">Simulated evidence metadata</h2>
+            <SimulatedEvidenceFeed records={snapshot.simulated_evidence} />
+          </section>
+        )}
       </div>
     </div>
   );

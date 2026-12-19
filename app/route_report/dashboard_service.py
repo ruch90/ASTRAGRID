@@ -128,4 +128,6 @@ def build_snapshot(imported, config: RouteConfig | None, stretches: list[Stretch
         "stretches": rows,
         "drones": [drone_view(d, now) for d in ledger.drones],
         "events": [e.model_dump() for e in events],
+        # Kept distinct from ledger events/references: these are offline fixture rows only.
+        "simulated_evidence": [e.model_dump() for e in ledger.simulated_evidence],
     }

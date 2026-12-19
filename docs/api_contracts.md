@@ -30,16 +30,18 @@ Errors use `{"detail": {"code": "...", "message": "..."}}` (HTTP 400/409/503). I
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/api/health` | `{status, service, version, time_utc, ledger_provider:{name,is_simulated}, ffprobe_available}` |
+| GET | `/api/health` | `{status, service, version, time_utc, ledger_provider:{name,is_simulated}, ffprobe_available}`; default provider is `offline_feed` |
 | POST | `/api/route/upload` | multipart field `file` (.geojson/.json/.kml). Returns the route payload (below). Replaces any earlier route and clears generated stretches. |
 | POST | `/api/route/stretches` | JSON `{route_name, start_chainage_km, stretch_length_m, width_m}`. Generates stretches for the uploaded route. |
 | GET | `/api/route` | Current route payload. |
 | GET | `/api/route/stretches` | Pure C-to-B list: array of the eight-field records. This is what Person B's code should read. |
+| POST | `/api/brain/load-route` | Explicitly calls Brain `load_stretches()` for the current route. Requires `ASTRAGRID_BRAIN_DB_PATH` naming an existing database and a drone config file. Each call creates a new job; response returns `job_id`. |
 | POST | `/api/demo/load` | Loads the bundled **fictional** demo route (500 m stretches, start km 123.4, 30 m width) and demo evidence records. |
 | GET | `/api/dashboard` | Dashboard snapshot (below). |
 | WS | `/ws/dashboard` | Sends a snapshot on connect and every 3 s. Send the text `refresh` for an immediate one. |
 | POST | `/api/evidence/import` | multipart `files` (one or many) + optional integer form field `drone_id` from 1 through 255. Filename tokens are not used to infer drone identity. Returns `{accepted:[record], rejected:[{filename,error}]}`; 400 if every file is rejected. |
 | GET | `/api/evidence` | `{records:[...]}` newest first. |
+| POST | `/api/brain/evidence/{evidence_id}` | Explicitly submits one operator-uploaded media record through Brain `apply_evidence()`. Requires selected job/database and verified P12 UTC capture time plus drone ID. Unknown metadata remains local; B decides association (footage is currently not eligible). |
 | GET | `/api/reports/{pdf\|csv\|geojson\|kml}` | File download (`Content-Disposition: attachment`). 409 if no stretches exist. |
 
 ### Route payload
@@ -66,9 +68,12 @@ Errors use `{"detail": {"code": "...", "message": "..."}}` (HTTP 400/409/503). I
   drones:[{drone_id,name,battery_percent,comm_health,latitude,longitude,altitude_m,flight_mode,
            last_heartbeat_utc,position_timestamp_utc,
            heartbeat_age_s,heartbeat_freshness,position_age_s,position_freshness}],
-  events:[{event_id,timestamp_utc,event_type,description,drone_id,stretch_id}] (newest first) }
+  events:[{event_id,timestamp_utc,event_type,description,drone_id,stretch_id}] (newest first),
+  simulated_evidence:[{record_id,evidence_type,drone_id,source_timestamp_raw,source,latitude,longitude,waypoint,file,duration_s,is_simulated}] }
 ```
+- The default `offline_feed` provider reads the checked-in telemetry and evidence JSONL files read-only. It combines those simulated records with the fictional sample stretch ledger/events. `simulated_evidence` is fixture metadata only, never an event, media upload, or Brain association. Source `time_utc` is retained raw for evidence display and used only to order telemetry; without separate P12 heartbeat/GPS fields both freshness timestamps stay null. Choose `ASTRAGRID_LEDGER_PROVIDER=sample` for the sample dashboard without JSONL telemetry, or `brain` for the Brain read provider.
 - States, drone ids, trips and evidence refs come from the ledger. If the ledger has no record for a stretch it is shown as `planned` with `ledger_has_record:false`.
+- With the Brain provider, states, integer/null drone IDs and integer/null trips come from Brain's public read API. Brain's public stretch DTO does not expose evidence refs or update timestamps, so these are empty/null. Brain telemetry is not exposed through that API and the live drone list is empty; the dashboard labels this limitation rather than showing sample telemetry.
 - `planned_m` means stretches whose ledger state is exactly `planned`; assigned / in-progress / reassigned distances are in `by_state`.
 - Freshness (seconds; **assumed thresholds, confirm with Person A**): communication `live` ≤10, `delayed` ≤60, else `lost`; position `current` ≤15, `aging` ≤120, else `stale`; `unavailable` when the timestamp is null. Communication and position are judged separately.
 - Every generated/stored UTC time uses exactly `YYYY-MM-DDTHH:MM:SS.mmmZ`. Naive timestamps are rejected or kept as raw/unknown; the browser converts validated UTC values to local time for display only.

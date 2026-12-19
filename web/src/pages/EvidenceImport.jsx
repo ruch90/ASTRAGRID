@@ -15,6 +15,9 @@ export default function EvidenceImport({ api }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null);
+  const [brainBusyId, setBrainBusyId] = useState(null);
+  const [brainRecords, setBrainRecords] = useState({});
+  const [brainEvidence, setBrainEvidence] = useState(null);
 
   const load = useCallback(() => api.listEvidence().then(setRecords).catch((e) => setError(errorMessage(e))), [api]);
   useEffect(() => { load(); }, [load]);
@@ -33,6 +36,34 @@ export default function EvidenceImport({ api }) {
       setResult(rej ? { accepted: [], rejected: rej } : null);
       setError(errorMessage(e));
     } finally { setBusy(false); }
+  };
+
+  const submitToBrain = async (record) => {
+    setBrainBusyId(record.evidence_id); setError(null);
+    try {
+      const submitted = await api.submitEvidenceToBrain(record.evidence_id);
+      let readback = submitted.authoritative_record;
+      if (!readback) readback = (await api.getBrainEvidence(record.evidence_id)).authoritative_record;
+      setBrainRecords((current) => ({ ...current, [record.evidence_id]: readback }));
+      await load();
+    } catch (e) { setError(errorMessage(e)); }
+    finally { setBrainBusyId(null); }
+  };
+
+  const refreshBrainRecord = async (record) => {
+    setBrainBusyId(record.evidence_id); setError(null);
+    try {
+      const response = await api.getBrainEvidence(record.evidence_id);
+      setBrainRecords((current) => ({ ...current, [record.evidence_id]: response.authoritative_record }));
+    } catch (e) { setError(errorMessage(e)); }
+    finally { setBrainBusyId(null); }
+  };
+
+  const loadBrainEvidence = async () => {
+    setBusy(true); setError(null);
+    try { setBrainEvidence(await api.listBrainEvidence()); }
+    catch (e) { setError(errorMessage(e)); }
+    finally { setBusy(false); }
   };
 
   return (
@@ -70,7 +101,7 @@ export default function EvidenceImport({ api }) {
             <table className="table">
               <thead>
                 <tr><th>File</th><th>Type</th><th>Captured (local)</th><th>Latitude</th><th>Longitude</th><th>Camera</th>
-                    <th className="num">Size</th><th>Drone</th><th>Source</th><th>Imported (local)</th><th>Metadata</th></tr>
+                    <th className="num">Size</th><th>Drone</th><th>Source</th><th>Imported (local)</th><th>Metadata</th><th>Brain record</th></tr>
               </thead>
               <tbody>
                 {records.map((r) => (
@@ -96,11 +127,67 @@ export default function EvidenceImport({ api }) {
                     <td>{r.evidence_source}</td>
                     <td>{formatLocalTime(r.import_timestamp_utc)}</td>
                     <td><span className={`chip chip-${r.validation_status}`}>{STATUS[r.validation_status] || UNAVAILABLE}</span></td>
+                    <td>
+                      {r.brain_evidence_id ? (
+                        <>
+                          <span className="tag">BRAIN #{r.brain_evidence_id}</span>
+                          <button className="btn small" disabled={brainBusyId === r.evidence_id} onClick={() => refreshBrainRecord(r)}>
+                            {brainBusyId === r.evidence_id ? "Reading..." : "Refresh record"}
+                          </button>
+                          {brainRecords[r.evidence_id] && (
+                            <details>
+                              <summary>Authoritative record and association</summary>
+                              <dl className="kv small">
+                                <dt>Brain status</dt><dd>{brainRecords[r.evidence_id].validation_status}</dd>
+                                <dt>Drone / UTC</dt><dd>{orUnavailable(brainRecords[r.evidence_id].drone_id)} / {orUnavailable(brainRecords[r.evidence_id].time_utc)}</dd>
+                                <dt>Association recorded by Brain</dt><dd>{brainRecords[r.evidence_id].association?.recorded?.outcome || "None"}</dd>
+                                <dt>Association computed by Brain</dt><dd>{brainRecords[r.evidence_id].association?.computed?.outcome || "Not eligible / unavailable"}</dd>
+                                <dt>Association note</dt><dd>{brainRecords[r.evidence_id].association?.recorded?.reason || brainRecords[r.evidence_id].association?.computed?.reason || "No association recorded"}</dd>
+                              </dl>
+                            </details>
+                          )}
+                        </>
+                      ) : r.evidence_source === "operator_upload" && !r.is_sample ? (
+                        <button className="btn small" disabled={brainBusyId === r.evidence_id} onClick={() => submitToBrain(r)}>
+                          {brainBusyId === r.evidence_id ? "Submitting..." : "Submit to Brain"}
+                        </button>
+                      ) : <span className="muted">Local only</span>}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+        )}
+      </section>
+      <section className="panel">
+        <div className="row wrap">
+          <h2 className="panel-title">Authoritative Brain evidence</h2>
+          <button className="btn" disabled={busy} onClick={loadBrainEvidence}>
+            {busy ? "Reading..." : "Load selected job evidence"}
+          </button>
+        </div>
+        <p className="muted small">Read-only view of Brain records and Brain-computed associations. Local uploads and simulated fixtures are not included unless Brain has accepted them.</p>
+        {brainEvidence && (
+          <>
+            <p className="tag">BRAIN · job {brainEvidence.job_id} · {brainEvidence.records.length} records</p>
+            {brainEvidence.records.length === 0 ? <Empty title="No Brain evidence">The selected Brain job has no evidence arrivals.</Empty> : (
+              <div className="table-scroll">
+                <table className="table">
+                  <thead><tr><th>Brain ID</th><th>Type</th><th>Drone</th><th>Captured UTC</th><th>Source</th><th>Validation</th><th>Recorded association</th><th>Computed association</th></tr></thead>
+                  <tbody>{brainEvidence.records.map((record) => (
+                    <tr key={record.evidence_id}>
+                      <td>{record.evidence_id}</td><td>{orUnavailable(record.type)}</td>
+                      <td>{orUnavailable(record.drone_id)}</td><td>{orUnavailable(record.time_utc)}</td>
+                      <td>{orUnavailable(record.source)}</td><td>{record.validation_status}</td>
+                      <td>{record.association?.recorded?.outcome || "None"}</td>
+                      <td>{record.association?.computed?.outcome || "None / not eligible"}</td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            )}
+          </>
         )}
       </section>
     </div>
